@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<!-- 見本スタイルの動画テンプレート（1920x1080）。render(t) が t 秒の1コマを描く。
+     still モード（1枚図解）: window.init(tl, {still:true}) -->
+<style>
+@font-face{font-family:NJ;src:url(../fonts/NotoSansJP-400.ttf);font-weight:400}
+@font-face{font-family:NJ;src:url(../fonts/NotoSansJP-700.ttf);font-weight:700}
+@font-face{font-family:NJ;src:url(../fonts/NotoSansJP-900.ttf);font-weight:900}
+:root{--bg:#F7F7F4;--ink:#161616;--sub:#4A4A46;--mute:#8E8E88;--line:#CFCFCA;--red:#C8102E;--pale:#ECECE7}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);font-family:NJ,sans-serif;color:var(--ink)}
+.r{color:var(--red)}
+#head{position:absolute;left:96px;right:96px;top:48px;height:84px;border-bottom:2px solid var(--line)}
+#head .no{font-size:22px;font-weight:700;color:var(--red);letter-spacing:1px}
+#head .tt{font-size:30px;font-weight:700;margin-top:4px}
+#head .se{position:absolute;right:0;top:4px;font-size:22px;color:var(--mute)}
+#card{position:absolute;left:96px;right:96px;top:150px;height:680px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#sub{position:absolute;left:160px;right:160px;top:900px;height:120px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:38px;font-weight:700;line-height:1.5}
+#sub .who{font-size:26px;color:var(--mute);margin-right:16px}
+#bar{position:absolute;left:0;bottom:0;height:8px;background:var(--red)}
+/* message */
+.mk{width:96px;height:7px;background:var(--red);margin-bottom:44px}
+.msg{font-size:84px;font-weight:900;line-height:1.45;text-align:center}
+.pre{font-size:34px;font-weight:700;color:var(--sub);margin-bottom:12px}
+.note{font-size:34px;font-weight:700;color:var(--sub);margin-top:32px;text-align:center}
+/* boxes / steps */
+.ctitle{font-size:46px;font-weight:900;margin-bottom:40px;text-align:center}
+.row{display:flex;align-items:center;gap:36px}
+.box{border:4px solid var(--ink);background:var(--bg);min-width:300px;padding:40px 44px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.box.hl{border-color:var(--red)}
+.box.dark{background:var(--ink);color:#fff;border-color:var(--ink)}
+.box .tag{font-size:24px;font-weight:700;color:#fff;background:var(--ink);padding:4px 14px}
+.box.hl .tag{background:var(--red)}
+.box .lb{font-size:52px;font-weight:900;text-align:center;line-height:1.3}
+.box.hl .lb{color:var(--red)}
+.box .sb{font-size:26px;color:var(--sub);text-align:center}
+.box.dark .sb{color:#C9C9C4}
+.arrow{width:64px;height:6px;background:var(--ink);position:relative}
+.arrow:after{content:"";position:absolute;right:-4px;top:-11px;border-left:22px solid var(--ink);border-top:14px solid transparent;border-bottom:14px solid transparent}
+/* list */
+.list{width:1180px}
+.li{display:flex;align-items:baseline;gap:36px;padding:22px 8px;border-bottom:2px solid var(--line);font-size:46px;font-weight:700}
+.li:first-child{border-top:2px solid var(--line)}
+.li .n{font-size:54px;font-weight:900;width:48px}
+.li.hl{color:var(--red)}
+.li small{font-size:28px;color:var(--sub);font-weight:400}
+.badge{align-self:flex-end;background:var(--red);color:#fff;font-size:28px;font-weight:700;padding:6px 18px;margin-bottom:12px}
+/* nest */
+.nest{border:4px solid var(--ink);padding:24px 36px 36px;display:flex;flex-direction:column;gap:16px;align-items:stretch}
+.nest .nl{font-size:34px;font-weight:700}
+.nest.in{background:var(--pale)}
+.nest.core{border-color:var(--red);align-items:center;padding:28px 56px}
+.nest.core .nl{color:var(--red);font-size:46px;font-weight:900;text-align:center;line-height:1.3}
+.nest .ns{font-size:26px;color:var(--sub);text-align:center}
+.side{background:var(--ink);color:#fff;font-size:38px;font-weight:900;padding:36px 56px}
+/* big statement (left aligned) */
+.big{align-self:flex-start;margin-left:120px}
+.big .msg{text-align:left;font-size:110px;line-height:1.3}
+.big .pre{font-size:38px}
+.big .note{text-align:left}
+</style></head>
+<body>
+<div id="head"></div><div id="card"></div><div id="sub"></div><div id="bar"></div>
+<script>
+let TL=null, OPT={}, PH=[];
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), p=(t,a,b)=>cl((t-a)/(b-a)), eo=x=>1-Math.pow(1-x,3);
+// {赤くする言葉} を <span class="r"> に
+const rich=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\{([^}]*)\}/g,'<span class="r">$1</span>').replace(/\n/g,'<br>');
+const st=(i,t,c,d=0.22)=>{const a=eo(p(t,c.s+0.15+i*d,c.s+0.5+i*d));return `style="opacity:${a};transform:translateY(${(1-a)*14}px)"`};
+
+const R={
+ message:(c,t)=>`<div class="mk" ${st(0,t,c)}></div>${c.pre?`<p class="pre" ${st(0,t,c)}>${rich(c.pre)}</p>`:''}<p class="msg" ${st(0,t,c)}>${c.lines.map(rich).join('<br>')}</p>${c.note?`<p class="note" ${st(1,t,c)}>${rich(c.note)}</p>`:''}`,
+ big:(c,t)=>`<div class="big"><div class="mk" ${st(0,t,c)}></div>${c.pre?`<p class="pre" ${st(0,t,c)}>${rich(c.pre)}</p>`:''}<p class="msg" ${st(0,t,c)}>${c.lines.map(rich).join('<br>')}</p>${c.note?`<p class="note" ${st(1,t,c)}>${rich(c.note)}</p>`:''}</div>`,
+ steps:(c,t)=>{ // 矢印でつなぐ箱（arrows:false で矢印なし）
+   let h=c.title?`<p class="ctitle" ${st(0,t,c)}>${rich(c.title)}</p>`:'';
+   h+='<div class="row">'+c.items.map((it,i)=>(i&&c.arrows!==false?`<div class="arrow" ${st(i,t,c)}></div>`:'')+
+     `<div class="box ${it.style||''}" ${st(i,t,c)}>${it.tag?`<span class="tag">${rich(it.tag)}</span>`:''}<p class="lb">${rich(it.label)}</p>${it.sub?`<p class="sb">${rich(it.sub)}</p>`:''}</div>`).join('')+'</div>';
+   if(c.note)h+=`<p class="note" ${st(c.items.length,t,c)}>${rich(c.note)}</p>`;
+   return h;},
+ list:(c,t)=>{ // 番号付きリスト。keep: 前のカードから続く項目数（アニメーションしない）
+   const k=c.keep||0;
+   let h=c.title?`<p class="ctitle" ${st(0,t,c)}>${rich(c.title)}</p>`:'';
+   h+=`<div class="list" style="display:flex;flex-direction:column">${c.badge?`<span class="badge" ${st(0,t,c)}>${rich(c.badge)}</span>`:''}`;
+   h+=c.items.map((it,i)=>`<div class="li ${c.hl===i+1?'hl':''}" ${i<k?'':st(i-k,t,c,0.3)}><span class="n">${i+1}</span><span>${rich(it)}</span></div>`).join('')+'</div>';
+   return h;},
+ nest:(c,t)=>{ // 入れ子の四角。layers は外側→内側
+   const L=c.layers; let inner='';
+   for(let i=L.length-1;i>=0;i--){const core=i===L.length-1;
+     inner=`<div class="nest ${core?'core':(i>0?'in':'')}" ${st(i,t,c)}><p class="nl">${rich(L[i].label)}</p>${L[i].sub?`<p class="ns">${rich(L[i].sub)}</p>`:''}${inner}</div>`;}
+   return `<div class="row">${inner}${c.side?`<div class="side" ${st(L.length,t,c)}>${rich(c.side)}</div>`:''}</div>`+(c.note?`<p class="note" ${st(L.length+1,t,c)}>${rich(c.note)}</p>`:'');}
+};
+
+function buildPhrases(){
+  PH=[];
+  for(const c of TL.cues){const L=PH[PH.length-1];const n=L?L.text.replace(/ /g,'').length:0;
+    if(L&&L.spk===c.spk&&n+c.text.replace(/ /g,'').length<=30&&c.s-L.e<0.8){L.text+=' '+c.text;L.e=c.e}
+    else PH.push({spk:c.spk,s:c.s,e:c.e,text:c.text});}
+  PH.forEach((x,i)=>x.until=i+1<PH.length?Math.min(PH[i+1].s,x.e+1.0):x.e+1.5);
+}
+let pi=0;
+function subtitle(t){
+  if(pi>=PH.length||PH[pi].s>t)pi=0;
+  while(pi<PH.length-1&&PH[pi+1].s<=t)pi++;
+  const x=PH[pi]; if(!x||t<x.s||t>=x.until)return '';
+  // 1行 24字まで、2行まで。空白（区切り候補）で折る
+  let out='',n=0;
+  for(const tok of x.text.trim().split(/ +/)){if(n>0&&n+tok.length>24&&!out.includes('<br>')){out+='<br>';n=0}out+=tok;n+=tok.length}
+  const who=TL.show_speaker?`<span class="who">${TL.speakers[x.spk]||''}</span>`:'';
+  return who+`<span>${out}</span>`;
+}
+function chapterAt(t){let c=null,i=-1;TL.chapters.forEach((x,j)=>{if(t>=x.t-0.01){c=x;i=j}});return c?{...c,i}:null}
+let ci=0;
+function cardAt(t){
+  const C=TL.cards; if(!C.length)return null;
+  if(ci>=C.length||C[ci].s>t)ci=0;
+  while(ci<C.length-1&&C[ci+1].s<=t)ci++;
+  return t>=C[ci].s?C[ci]:null;
+}
+function render(t){
+  const ch=chapterAt(t), head=document.getElementById('head');
+  if(OPT.still) head.innerHTML=`<p class="no">${rich(OPT.eyebrow||'')}</p><p class="tt">${rich(OPT.title||'')}</p><p class="se">${rich(TL.series)}</p>`;
+  else head.innerHTML=ch?`<p class="no">CHAPTER ${String(ch.i+1).padStart(2,'0')}</p><p class="tt">${rich(ch.title)}</p><p class="se">${rich(TL.series)}</p>`:`<p class="se">${rich(TL.series)}</p>`;
+  const c=cardAt(t), el=document.getElementById('card');
+  if(c){const out=OPT.still?1:1-p(t,c.e-0.25,c.e);el.style.opacity=out;el.innerHTML=R[c.type||'message'](c,t);}else el.innerHTML='';
+  document.getElementById('sub').innerHTML=OPT.still?'':subtitle(t);
+  document.getElementById('bar').style.width=OPT.still?'0':(1920*cl(t/TL.duration))+'px';
+}
+window.init=(tl,opt={})=>{TL=tl;OPT=opt;buildPhrases();};
+</script>
+</body></html>

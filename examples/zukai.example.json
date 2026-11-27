@@ -1,0 +1,16 @@
+{
+  "series": "KT × HK ｜ AI実践トーク",
+  "eyebrow": "図解",
+  "title": "成果 ＝ 自分 × AI",
+  "card": {
+    "type": "steps",
+    "arrows": false,
+    "title": "AIは{自分}に掛け算される",
+    "items": [
+      {"tag": "伸びる", "label": "1.5", "sub": "AIを掛けるほど大きくなる"},
+      {"tag": "境界線", "label": "1.0", "sub": "ここを超えるかどうか"},
+      {"tag": "減る", "label": "0.5", "sub": "掛けるほど小さくなる", "style": "hl"}
+    ],
+    "note": "レバレッジの元は自分。{自分を1.1以上に}していく"
+  }
+}
