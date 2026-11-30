@@ -83,3 +83,5 @@ NODE_PATH=$(npm root -g) node scripts/render.js video work/X 4
 - Hugging Face のダウンロードが 403 → `HF_HUB_DISABLE_XET=1` を付け、上のホストを許可する。
 - PyTorch は入れられない（ダウンロード元がブロック）→ 話者分けは sherpa-onnx を使う（diarize.py）。
 - 字幕が1行に収まらない → build_edit.py が助詞の後ろに区切りを入れる。それでも長い字幕は `replace` で空白を入れる。
+- 話者分けで片方のグループが 0 件になる（`[0 797]` のように出る）→ 以前の分け方が外れ値1つを別グループにしていた。diarize.py は長めの発言だけで2つに分けてから全発言を割り当てる方式に直した。
+- 文字起こしで30秒ほどまとめて抜ける（1つの区間が異常に長く、文字が少ない）→ その区間だけ切り出して文字起こしし直し、transcript.json に差し込んでから diarize をやり直す。
